@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>15-Puzzle · Theme Selector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            padding: 16px;
+            transition: background 0.4s, background-image 0.4s;
+        }
+
+        /* ---------- STARTER PAGE (green neon) ---------- */
+        #starterPage {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a1a0a;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.6s ease;
+            box-shadow: inset 0 0 80px rgba(0, 255, 100, 0.15);
+        }
+        #starterPage.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .neon-title {
+            font-size: 4.5rem;
+            font-weight: 900;
+            color: #00ff88;
+            text-shadow: 0 0 20px #00ff88, 0 0 60px #00cc66, 0 0 100px #009944;
+            letter-spacing: 4px;
+            margin-bottom: 20px;
+            font-family: 'Segoe UI', system-ui;
+        }
+        .neon-sub {
+            color: #88ffbb;
+            font-size: 1.2rem;
+            letter-spacing: 6px;
+            text-shadow: 0 0 12px #00ff88;
+            margin-bottom: 40px;
+            opacity: 0.8;
+        }
+        .neon-btn {
+            background: transparent;
+            border: 2px solid #00ff88;
+            color: #00ff88;
+            padding: 16px 48px;
+            font-size: 1.6rem;
+            font-weight: 700;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.2);
+            text-shadow: 0 0 20px #00ff88;
+            letter-spacing: 2px;
+            background: rgba(0, 255, 136, 0.05);
+        }
+        .neon-btn:hover {
+            background: #00ff88;
+            color: #0a1a0a;
+            box-shadow: 0 0 60px #00ff88;
+            transform: scale(1.05);
+        }
+        .neon-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* ---------- GAME WRAPPER ---------- */
+        #gameWrapper {
+            display: none;
+            background: #7a5a3a;
+            padding: 28px 28px 32px;
+            border-radius: 56px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.8), 
+                        inset 0 0 0 2px #b8956a,
+                        inset 0 -6px 0 #4d3321;
+            max-width: 620px;
+            width: 100%;
+            border: 1px solid #c4a074;
+            transition: background 0.4s, border-color 0.4s, box-shadow 0.4s;
+        }
+        #gameWrapper.active {
+            display: block;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #f5e6c8;
+            font-weight: 700;
+            font-size: 1.6rem;
+            text-shadow: 0 2px 4px #2d1a0a;
+            transition: color 0.3s;
+        }
+        .title i {
+            font-size: 1.8rem;
+            text-shadow: 0 2px 4px #4d2f14;
+            transition: color 0.3s;
+        }
+        .stats {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            background: #5a3f28;
+            padding: 6px 20px;
+            border-radius: 60px;
+            border-bottom: 4px solid #3d2a18;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);
+            transition: background 0.3s, border-color 0.3s;
+        }
+        .stats span {
+            color: #eddbbc;
+            font-weight: 600;
+            font-size: 1rem;
+            text-shadow: 0 1px 2px #1f1308;
+            transition: color 0.3s;
+        }
+        .stats i {
+            margin-right: 4px;
+            transition: color 0.3s;
+        }
+        .puzzle-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            background: #5a3f28;
+            padding: 14px;
+            border-radius: 36px;
+            box-shadow: inset 0 -6px 0 #3d2a18, 
+                        inset 0 6px 12px rgba(0,0,0,0.5),
+                        0 10px 20px rgba(0,0,0,0.4);
+            aspect-ratio: 1 / 1;
+            margin-bottom: 18px;
+            border: 1px solid #8b6d4a;
+            transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+        }
+        .tile {
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.4rem;
+            font-weight: 700;
+            box-shadow: 0 6px 0 #8b6d4a, 0 4px 12px rgba(0,0,0,0.4);
+            transition: 0.08s ease, background 0.3s, color 0.3s, box-shadow 0.3s, border-color 0.3s;
+            cursor: pointer;
+            aspect-ratio: 1 / 1;
+            border: 1px solid #eaceac;
+            text-shadow: 0 1px 2px rgba(255,255,255,0.3);
+            background: #dab88b;
+            color: #3d2816;
+            position: relative;
+            overflow: hidden;
+        }
+        /* Theme icon overlay on tile */
+        .tile .theme-icon {
+            position: absolute;
+            font-size: 3.2rem;
+            opacity: 0.18;
+            pointer-events: none;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: opacity 0.3s;
+        }
+        .tile .tile-number {
+            position: relative;
+            z-index: 2;
+            font-weight: 700;
+        }
+        .tile.empty {
+            box-shadow: inset 0 0 0 3px #8b6d4a;
+            border: 1px solid #9c7a54;
+            color: transparent;
+            cursor: default;
+            background: #6d4f32;
+            transition: background 0.3s, box-shadow 0.3s, border-color 0.3s;
+        }
+        .tile.empty .theme-icon {
+            opacity: 0.08;
+        }
+        .tile.win-glow {
+            box-shadow: 0 0 24px #b8d994, 0 6px 0 #5a7a3a;
+            border-color: #c4e0a0;
+            color: #1f3a0a;
+        }
+        .tile:active:not(.empty) {
+            transform: scale(0.94);
+            box-shadow: 0 2px 0 #8b6d4a;
+        }
+        .footer {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            margin-top: 6px;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .btn {
+            border: none;
+            border-bottom: 6px solid #4d3321;
+            padding: 10px 24px;
+            border-radius: 60px;
+            font-weight: 700;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: 0.06s linear, background 0.3s, color 0.3s, border-color 0.3s;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #3d2a18, inset 0 1px 0 rgba(255,255,255,0.15);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            background: #8b6d4a;
+            color: #f5e6c8;
+        }
+        .btn:active {
+            transform: translateY(4px);
+            border-bottom-width: 2px;
+        }
+        .btn i {
+            font-size: 1.1rem;
+            transition: color 0.3s;
+        }
+        .btn.reset-btn {
+            background: #6d4f32;
+            border-bottom-color: #3d2a18;
+        }
+        .btn.theme-btn {
+            background: #3d5a3d;
+            border-bottom-color: #1f3a1f;
+        }
+        .message-box {
+            background: #5a3f28;
+            padding: 8px 20px;
+            border-radius: 60px;
+            color: #eddbbc;
+            font-weight: 500;
+            border-left: 4px solid #eac784;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 46px;
+            flex: 1;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);
+            text-shadow: 0 1px 2px #1f1308;
+            transition: background 0.3s, color 0.3s, border-color 0.3s;
+        }
+        .message-box i {
+            transition: color 0.3s;
+        }
+
+        /* ---------- THEME MODAL ---------- */
+        #themeModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(6px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        #themeModal.open {
+            display: flex;
+        }
+        .theme-modal-content {
+            background: #1f2a1f;
+            padding: 30px 36px 40px;
+            border-radius: 48px;
+            max-width: 650px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 2px solid #4a7a4a;
+            box-shadow: 0 0 60px rgba(0, 255, 100, 0.1);
+        }
+        .theme-modal-content h2 {
+            color: #aaffaa;
+            font-size: 1.8rem;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #00cc66;
+            letter-spacing: 2px;
+        }
+        .theme-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 14px;
+        }
+        .theme-option {
+            background: #2a3a2a;
+            border: 2px solid #3a5a3a;
+            border-radius: 24px;
+            padding: 16px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #ccddcc;
+            font-weight: 600;
+            box-shadow: 0 4px 0 #1a2a1a;
+        }
+        .theme-option:hover {
+            background: #3a5a3a;
+            border-color: #6aaa6a;
+            transform: scale(1.04);
+            box-shadow: 0 0 30px rgba(0, 255, 100, 0.15);
+        }
+        .theme-option:active {
+            transform: scale(0.95);
+        }
+        .theme-option .theme-emoji {
+            font-size: 2.8rem;
+            display: block;
+            margin-bottom: 6px;
+        }
+        .theme-option .theme-label {
+            font-size: 0.85rem;
+        }
+        .close-modal {
+            display: block;
+            margin: 20px auto 0;
+            background: #3a2a2a;
+            border: 2px solid #6a4a4a;
+            color: #ddbbbb;
+            padding: 10px 32px;
+            border-radius: 60px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 1rem;
+        }
+        .close-modal:hover {
+            background: #5a3a3a;
+            border-color: #aa6a6a;
+        }
+
+        .theme-modal-content::-webkit-scrollbar { width: 6px; }
+        .theme-modal-content::-webkit-scrollbar-track { background: #1a2a1a; border-radius: 10px; }
+        .theme-modal-content::-webkit-scrollbar-thumb { background: #4a7a4a; border-radius: 10px; }
+
+        @media (max-width: 500px) {
+            #gameWrapper { padding: 16px; }
+            .tile { font-size: 1.6rem; }
+            .title { font-size: 1.2rem; }
+            .stats span { font-size: 0.8rem; }
+            .btn { padding: 6px 14px; font-size: 0.85rem; }
+            .neon-title { font-size: 2.8rem; }
+            .neon-btn { padding: 12px 30px; font-size: 1.2rem; }
+            .theme-modal-content { padding: 20px; }
+            .theme-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- STARTER PAGE -->
+    <div id="starterPage">
+        <div class="neon-title">✦ PUZZLE ✦</div>
+        <div class="neon-sub">choose your theme</div>
+        <button class="neon-btn" id="startBtn">▶  MODE</button>
+    </div>
+
+    <!-- THEME MODAL -->
+    <div id="themeModal">
+        <div class="theme-modal-content">
+            <h2>🎨 select theme</h2>
+            <div class="theme-grid" id="themeGrid">
+                <!-- themes will be injected -->
+            </div>
+            <button class="close-modal" id="closeModalBtn">✕ close</button>
+        </div>
+    </div>
+
+    <!-- GAME WRAPPER -->
+    <div id="gameWrapper">
+        <div class="header">
+            <div class="title" id="titleDisplay"><span id="titleEmoji">🌳</span> <span id="titleText">Wooden</span></div>
+            <div class="stats">
+                <span><i class="fas fa-arrows-alt" id="moveIcon"></i> <span id="movesDisplay">0</span></span>
+                <span><i class="fas fa-clock" id="timerIcon"></i> <span id="timerDisplay">0</span>s</span>
+            </div>
+        </div>
+
+        <div class="puzzle-grid" id="puzzleGrid"></div>
+
+        <div class="footer">
+            <div class="message-box" id="messageBox">
+                <i class="fas fa-lightbulb" id="msgIcon"></i> <span id="statusMessage">slide tiles to order 1–15</span>
+            </div>
+            <div class="btn-group">
+                <button class="btn theme-btn" id="themeBtn"><i class="fas fa-palette"></i> Theme</button>
+                <button class="btn reset-btn" id="resetBtn"><i class="fas fa-shuffle"></i> Shuffle</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function(){
+            // ---------- THEME DEFINITIONS (with emojis) ----------
+            const THEMES = [
+                { id: 'wood', label: 'Wooden', emoji: '🌳', bg: '#7a5a3a', tileBg: '#dab88b', tileColor: '#3d2816', emptyBg: '#6d4f32', border: '#8b6d4a', accent: '#eac784', textColor: '#f5e6c8', statBg: '#5a3f28', gridBg: '#5a3f28', tileShadow: '#8b6d4a', glow: '#b8d994' },
+                { id: 'pink', label: 'Pink Flower', emoji: '🌸', bg: '#6a3a4a', tileBg: '#e8b4c8', tileColor: '#4a1a2a', emptyBg: '#5a2a3a', border: '#b86a8a', accent: '#f5b8d0', textColor: '#ffe0ec', statBg: '#4a2a3a', gridBg: '#4a2a3a', tileShadow: '#b86a8a', glow: '#f5c8d8' },
+                { id: 'water', label: 'Water', emoji: '💧', bg: '#1a3a5a', tileBg: '#7ab8d8', tileColor: '#0a1a2a', emptyBg: '#1a2a4a', border: '#4a8aaa', accent: '#8ad0f0', textColor: '#d0ecff', statBg: '#1a2a4a', gridBg: '#1a2a4a', tileShadow: '#4a8aaa', glow: '#8ad0f0' },
+                { id: 'snow', label: 'Snow', emoji: '❄️', bg: '#4a5a6a', tileBg: '#e8ecf0', tileColor: '#1a2a3a', emptyBg: '#3a4a5a', border: '#8a9aaa', accent: '#f0f4ff', textColor: '#f0f4ff', statBg: '#3a4a5a', gridBg: '#3a4a5a', tileShadow: '#8a9aaa', glow: '#d0e8ff' },
+                { id: 'forest', label: 'Forest', emoji: '🌿', bg: '#1a3a1a', tileBg: '#7aaa5a', tileColor: '#1a2a0a', emptyBg: '#1a2a1a', border: '#4a7a3a', accent: '#aadd88', textColor: '#ddf0cc', statBg: '#1a2a1a', gridBg: '#1a2a1a', tileShadow: '#4a7a3a', glow: '#aadd88' },
+                { id: 'moon', label: 'Moon Phases', emoji: '🌙', bg: '#1a1a3a', tileBg: '#6a5a8a', tileColor: '#1a0a2a', emptyBg: '#2a1a4a', border: '#5a4a7a', accent: '#c8b0f0', textColor: '#e0d0ff', statBg: '#2a1a4a', gridBg: '#2a1a4a', tileShadow: '#5a4a7a', glow: '#c8b0f0' },
+                { id: 'galaxy', label: 'Galaxy', emoji: '🌌', bg: '#0a0a2a', tileBg: '#4a2a6a', tileColor: '#e0d0ff', emptyBg: '#1a0a3a', border: '#6a4a8a', accent: '#b080e0', textColor: '#e8d8ff', statBg: '#1a0a3a', gridBg: '#1a0a3a', tileShadow: '#6a4a8a', glow: '#b080e0' },
+                { id: 'binary', label: 'Binary Code', emoji: '💻', bg: '#0a1a1a', tileBg: '#2a4a4a', tileColor: '#88dddd', emptyBg: '#0a2a2a', border: '#3a6a6a', accent: '#88dddd', textColor: '#88dddd', statBg: '#0a2a2a', gridBg: '#0a2a2a', tileShadow: '#3a6a6a', glow: '#88dddd' },
+                { id: 'neon', label: 'Neon', emoji: '⚡', bg: '#0a0a1a', tileBg: '#1a1a4a', tileColor: '#88ffaa', emptyBg: '#0a0a2a', border: '#4a4a8a', accent: '#88ffaa', textColor: '#88ffaa', statBg: '#0a0a2a', gridBg: '#0a0a2a', tileShadow: '#4a4a8a', glow: '#88ffaa' },
+                { id: 'candy', label: 'Candy', emoji: '🍭', bg: '#4a2a3a', tileBg: '#f5a8c8', tileColor: '#3a0a1a', emptyBg: '#3a1a2a', border: '#d86a8a', accent: '#ffc0d0', textColor: '#ffe0ec', statBg: '#3a1a2a', gridBg: '#3a1a2a', tileShadow: '#d86a8a', glow: '#ffc8d8' },
+                { id: 'ocean', label: 'Ocean', emoji: '🌊', bg: '#0a2a3a', tileBg: '#5a9aaa', tileColor: '#0a1a2a', emptyBg: '#0a1a2a', border: '#3a7a8a', accent: '#8ad0e0', textColor: '#d0ecf5', statBg: '#0a1a2a', gridBg: '#0a1a2a', tileShadow: '#3a7a8a', glow: '#8ad0e0' },
+                { id: 'fire', label: 'Fire', emoji: '🔥', bg: '#3a1a0a', tileBg: '#d87a3a', tileColor: '#2a0a00', emptyBg: '#2a1008', border: '#b85a2a', accent: '#f5a060', textColor: '#f5dcc0', statBg: '#2a1008', gridBg: '#2a1008', tileShadow: '#b85a2a', glow: '#f5a060' }
+            ];
+
+            // ---------- DOM ----------
+            const starterPage = document.getElementById('starterPage');
+            const startBtn = document.getElementById('startBtn');
+            const gameWrapper = document.getElementById('gameWrapper');
+            const themeModal = document.getElementById('themeModal');
+            const themeGrid = document.getElementById('themeGrid');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const themeBtn = document.getElementById('themeBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const gridEl = document.getElementById('puzzleGrid');
+            const movesDisplay = document.getElementById('movesDisplay');
+            const timerDisplay = document.getElementById('timerDisplay');
+            const statusMessage = document.getElementById('statusMessage');
+            const messageBox = document.getElementById('messageBox');
+            const titleDisplay = document.getElementById('titleDisplay');
+            const titleEmoji = document.getElementById('titleEmoji');
+            const titleText = document.getElementById('titleText');
+            const moveIcon = document.getElementById('moveIcon');
+            const timerIcon = document.getElementById('timerIcon');
+            const msgIcon = document.getElementById('msgIcon');
+
+            // ---------- STATE ----------
+            const SIZE = 4;
+            const TOTAL = SIZE * SIZE;
+            let tiles = [];
+            let moves = 0;
+            let seconds = 0;
+            let timerInterval = null;
+            let gameWon = false;
+            let currentTheme = THEMES[0];
+
+            // ---------- RENDER THEME OPTIONS ----------
+            function renderThemeOptions() {
+                themeGrid.innerHTML = '';
+                THEMES.forEach(theme => {
+                    const div = document.createElement('div');
+                    div.className = 'theme-option';
+                    div.innerHTML = `<span class="theme-emoji">${theme.emoji}</span><span class="theme-label">${theme.label}</span>`;
+                    div.dataset.themeId = theme.id;
+                    div.addEventListener('click', () => selectTheme(theme.id));
+                    themeGrid.appendChild(div);
+                });
+            }
+
+            // ---------- SELECT THEME ----------
+            function selectTheme(themeId) {
+                const theme = THEMES.find(t => t.id === themeId);
+                if (!theme) return;
+                currentTheme = theme;
+                
+                if (!gameWrapper.classList.contains('active')) {
+                    startGame(themeId);
+                    return;
+                }
+                
+                applyTheme(theme);
+                render();
+                themeModal.classList.remove('open');
+                themeModal.style.display = 'none';
+            }
+
+            function applyTheme(theme) {
+                const wrapper = gameWrapper;
+                wrapper.style.background = theme.bg;
+                wrapper.style.borderColor = theme.border;
+                wrapper.style.boxShadow = `0 20px 40px rgba(0,0,0,0.8), inset 0 0 0 2px ${theme.border}, inset 0 -6px 0 ${theme.tileShadow}`;
+
+                titleEmoji.textContent = theme.emoji;
+                titleText.style.color = theme.textColor;
+                titleText.textContent = theme.label;
+
+                document.querySelector('.stats').style.background = theme.statBg;
+                document.querySelector('.stats').style.borderColor = theme.tileShadow;
+                moveIcon.style.color = theme.accent;
+                timerIcon.style.color = theme.accent;
+                document.querySelectorAll('.stats span').forEach(el => el.style.color = theme.textColor);
+
+                gridEl.style.background = theme.gridBg;
+                gridEl.style.borderColor = theme.border;
+                gridEl.style.boxShadow = `inset 0 -6px 0 ${theme.tileShadow}, inset 0 6px 12px rgba(0,0,0,0.5), 0 10px 20px rgba(0,0,0,0.4)`;
+
+                messageBox.style.background = theme.statBg;
+                messageBox.style.color = theme.textColor;
+                messageBox.style.borderLeftColor = theme.accent;
+                msgIcon.style.color = theme.accent;
+
+                document.querySelectorAll('.btn').forEach(btn => {
+                    btn.style.background = theme.tileShadow;
+                    btn.style.borderBottomColor = theme.statBg;
+                    btn.style.color = theme.textColor;
+                    if (btn.querySelector('i')) btn.querySelector('i').style.color = theme.accent;
+                });
+                document.querySelector('.reset-btn').style.background = theme.emptyBg;
+                document.querySelector('.theme-btn').style.background = theme.gridBg;
+
+                document.body.style.background = theme.bg;
+                document.body.style.backgroundImage = 'none';
+            }
+
+            // ---------- TILE RENDER ----------
+            function render() {
+                gridEl.innerHTML = '';
+                const theme = currentTheme;
+                for (let i = 0; i < tiles.length; i++) {
+                    const val = tiles[i];
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    
+                    if (val === 0) {
+                        tile.classList.add('empty');
+                        tile.style.background = theme.emptyBg;
+                        tile.style.boxShadow = `inset 0 0 0 3px ${theme.border}`;
+                        tile.style.borderColor = theme.border;
+                    } else {
+                        tile.style.background = theme.tileBg;
+                        tile.style.color = theme.tileColor;
+                        tile.style.boxShadow = `0 6px 0 ${theme.tileShadow}, 0 4px 12px rgba(0,0,0,0.4)`;
+                        tile.style.borderColor = theme.border;
+                        tile.style.textShadow = '0 1px 2px rgba(255,255,255,0.2)';
+                    }
+
+                    if (gameWon && val !== 0) {
+                        tile.classList.add('win-glow');
+                        tile.style.boxShadow = `0 0 24px ${theme.glow}, 0 6px 0 ${theme.tileShadow}`;
+                        tile.style.borderColor = theme.glow;
+                    }
+
+                    // Number
+                    const numSpan = document.createElement('span');
+                    numSpan.className = 'tile-number';
+                    numSpan.textContent = val === 0 ? '' : val;
+                    tile.appendChild(numSpan);
+
+                    // Theme emoji overlay
+                    const iconSpan = document.createElement('span');
+                    iconSpan.className = 'theme-icon';
+                    iconSpan.textContent = theme.emoji;
+                    iconSpan.style.color = val === 0 ? theme.textColor : theme.tileColor;
+                    iconSpan.style.opacity = val === 0 ? '0.06' : '0.15';
+                    tile.appendChild(iconSpan);
+
+                    tile.dataset.index = i;
+                    tile.addEventListener('click', tileClickHandler);
+                    gridEl.appendChild(tile);
+                }
+                movesDisplay.textContent = moves;
+                if (gameWon) {
+                    statusMessage.textContent = '🎉 You solved it! Brilliant!';
+                    messageBox.style.borderLeftColor = theme.glow;
+                } else {
+                    messageBox.style.borderLeftColor = theme.accent;
+                }
+            }
+
+            // ---------- GAME LOGIC ----------
+            function getEmptyIndex() { return tiles.indexOf(0); }
+
+            function isSolved() {
+                for (let i = 0; i < TOTAL - 1; i++) {
+                    if (tiles[i] !== i + 1) return false;
+                }
+                return tiles[TOTAL - 1] === 0;
+            }
+
+            function tryMove(index) {
+                if (gameWon) return false;
+                const emptyIdx = getEmptyIndex();
+                if (index === emptyIdx) return false;
+
+                const row = Math.floor(index / SIZE);
+                const col = index % SIZE;
+                const emptyRow = Math.floor(emptyIdx / SIZE);
+                const emptyCol = emptyIdx % SIZE;
+                if (Math.abs(row - emptyRow) + Math.abs(col - emptyCol) !== 1) return false;
+
+                tiles[emptyIdx] = tiles[index];
+                tiles[index] = 0;
+
+                moves++;
+                movesDisplay.textContent = moves;
+
+                if (!timerInterval && !gameWon) {
+                    timerInterval = setInterval(() => {
+                        seconds++;
+                        timerDisplay.textContent = seconds;
+                    }, 1000);
+                    statusMessage.textContent = '⏳ solving...';
+                }
+
+                render();
+                if (isSolved()) {
+                    gameWon = true;
+                    if (timerInterval) {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                    }
+                    render();
+                    statusMessage.textContent = '🎉 You solved it! Brilliant!';
+                    messageBox.style.borderLeftColor = currentTheme.glow;
+                    return true;
+                }
+                return true;
+            }
+
+            function tileClickHandler(e) {
+                const index = parseInt(this.dataset.index, 10);
+                tryMove(index);
+            }
+
+            // ---------- SHUFFLE ----------
+            function shuffle() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+
+                tiles = [];
+                for (let i = 1; i < TOTAL; i++) tiles.push(i);
+                tiles.push(0);
+
+                moves = 0;
+                seconds = 0;
+                gameWon = false;
+                movesDisplay.textContent = '0';
+                timerDisplay.textContent = '0';
+                statusMessage.textContent = '🔀 shuffling...';
+
+                let shuffleMoves = 0;
+                const totalShuffleMoves = 300 + Math.floor(Math.random() * 200);
+                let lastMoveIndex = -1;
+
+                while (shuffleMoves < totalShuffleMoves) {
+                    const emptyIdx = getEmptyIndex();
+                    const neighbors = [];
+                    const row = Math.floor(emptyIdx / SIZE);
+                    const col = emptyIdx % SIZE;
+
+                    if (row > 0) neighbors.push(emptyIdx - SIZE);
+                    if (row < SIZE - 1) neighbors.push(emptyIdx + SIZE);
+                    if (col > 0) neighbors.push(emptyIdx - 1);
+                    if (col < SIZE - 1) neighbors.push(emptyIdx + 1);
+
+                    const available = neighbors.filter(n => n !== lastMoveIndex);
+                    const pick = available.length > 0 
+                        ? available[Math.floor(Math.random() * available.length)]
+                        : neighbors[Math.floor(Math.random() * neighbors.length)];
+
+                    if (pick !== undefined) {
+                        tiles[emptyIdx] = tiles[pick];
+                        tiles[pick] = 0;
+                        lastMoveIndex = emptyIdx;
+                        shuffleMoves++;
+                    }
+                }
+
+                if (isSolved()) {
+                    for (let i = 0; i < TOTAL - 1; i++) {
+                        if (tiles[i] !== 0 && tiles[i + 1] !== 0) {
+                            const temp = tiles[i];
+                            tiles[i] = tiles[i + 1];
+                            tiles[i + 1] = temp;
+                            break;
+                        }
+                    }
+                }
+
+                moves = 0;
+                seconds = 0;
+                gameWon = false;
+                movesDisplay.textContent = '0';
+                timerDisplay.textContent = '0';
+                render();
+                statusMessage.textContent = '🔀 shuffled · solve it!';
+                messageBox.style.borderLeftColor = currentTheme.accent;
+            }
+
+            function resetGame() {
+                shuffle();
+            }
+
+            // ---------- START GAME ----------
+            function startGame(themeId) {
+                starterPage.classList.add('hidden');
+                gameWrapper.classList.add('active');
+                gameWrapper.style.display = 'block';
+                const theme = THEMES.find(t => t.id === themeId) || THEMES[0];
+                currentTheme = theme;
+                applyTheme(theme);
+                shuffle();
+            }
+
+            // ---------- INIT ----------
+            function init() {
+                renderThemeOptions();
+
+                startBtn.addEventListener('click', () => {
+                    themeModal.style.display = 'flex';
+                    themeModal.classList.add('open');
+                });
+
+                themeBtn.addEventListener('click', () => {
+                    themeModal.style.display = 'flex';
+                    themeModal.classList.add('open');
+                });
+
+                closeModalBtn.addEventListener('click', () => {
+                    themeModal.classList.remove('open');
+                    themeModal.style.display = 'none';
+                });
+
+                themeModal.addEventListener('click', (e) => {
+                    if (e.target === themeModal) {
+                        themeModal.classList.remove('open');
+                        themeModal.style.display = 'none';
+                    }
+                });
+
+                resetBtn.addEventListener('click', resetGame);
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'r' || e.key === 'R') {
+                        e.preventDefault();
+                        if (gameWrapper.classList.contains('active')) resetGame();
+                    }
+                });
+
+                // Override selectTheme to handle start
+                const originalSelect = selectTheme;
+                selectTheme = function(themeId) {
+                    const theme = THEMES.find(t => t.id === themeId);
+                    if (!theme) return;
+                    currentTheme = theme;
+                    
+                    if (!gameWrapper.classList.contains('active')) {
+                        startGame(themeId);
+                        return;
+                    }
+                    
+                    applyTheme(theme);
+                    render();
+                    themeModal.classList.remove('open');
+                    themeModal.style.display = 'none';
+                };
+
+                // Re-bind theme options
+                document.querySelectorAll('.theme-option').forEach(el => {
+                    el.removeEventListener('click', el._listener);
+                    const id = el.dataset.themeId;
+                    const handler = () => selectTheme(id);
+                    el.addEventListener('click', handler);
+                    el._listener = handler;
+                });
+
+                renderThemeOptions();
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
